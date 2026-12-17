@@ -1,10 +1,13 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package ai.devcodex.agent.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -29,13 +32,20 @@ data class ThemePrefs(
 
 private val AMOLED_BG = Color(0xFF000000)
 
-/** 统一圆角体系：卡片、输入框、对话框、芯片共用同一组半径 */
+/**
+ * M3E 形状刻度（8 档）：
+ * none=0 / extraSmall=4 / small=8 / medium=12 / large=16 /
+ * largeIncreased=20(M3E 新增) / extraLarge=28 / extraLargeIncreased=32(M3E 新增) / extraExtraLarge=48(M3E 新增)
+ */
 val DcShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(20.dp),
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    largeIncreased = RoundedCornerShape(20.dp),
     extraLarge = RoundedCornerShape(28.dp),
+    extraLargeIncreased = RoundedCornerShape(32.dp),
+    extraExtraLarge = RoundedCornerShape(48.dp),
 )
 
 @Composable
@@ -73,8 +83,9 @@ fun DcTheme(
         }
     }
 
-    MaterialTheme(
+    MaterialExpressiveTheme(
         colorScheme = scheme,
+        motionScheme = MotionScheme.expressive(),
         typography = dcTypography(appFont = prefs.appFont, chatFont = prefs.chatFont),
         shapes = DcShapes,
         content = content,

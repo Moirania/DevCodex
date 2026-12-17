@@ -75,18 +75,11 @@ internal fun CodeBlockView(code: String, info: String?, primaryTint: Color = Col
     val maxLineNumberWidth = lineCount.toString().length
     val appContext = context.applicationContext
     val codeHScroll = rememberScrollState()
-    // Diff 渲染：+ 绿 / - 红 / @@ 蓝，其余默认色（不走 TextMate）
-    val diffLines: List<AnnotatedString>? = if (isDiff) codeLines.map { ln ->
-        buildAnnotatedString {
-            when {
-                ln.startsWith("+") -> withStyle(SpanStyle(color = Color(0xFF2EA043))) { append(ln) }
-                ln.startsWith("-") -> withStyle(SpanStyle(color = Color(0xFFD73A49))) { append(ln) }
-                ln.startsWith("@@") -> withStyle(SpanStyle(color = Color(0xFF58A6FF))) { append(ln) }
-                ln.startsWith("+++") || ln.startsWith("---") -> withStyle(SpanStyle(color = Color(0xFF8B949E))) { append(ln) }
-                else -> append(ln)
-            }
-        }
-    } else null
+    // Unified Diff 渲染（GitHub 式）：结构化行 + 双列行号 + 背景色带
+    val diffPalette = ai.devcodex.agent.m3l.diffPalette(darkCodeBlock)
+    val unifiedDiffLines: List<ai.devcodex.agent.m3l.DiffLine>? =
+        if (isDiff) remember(codeLines, diffPalette) { ai.devcodex.agent.m3l.parseUnifiedDiff(code, diffPalette) } else null
+    val diffLines: List<AnnotatedString>? = unifiedDiffLines?.map { it.content }
     val codeTheme = LocalCodeTheme.current
     val highlightedLines by produceState(
         initialValue = diffLines ?: codeLines.map { AnnotatedString(it) },
@@ -113,7 +106,7 @@ internal fun CodeBlockView(code: String, info: String?, primaryTint: Color = Col
             .fillMaxWidth()
             .padding(vertical = 12.dp)
             .onGloballyPositioned { blockCoordinates = it }
-            .background(palette.background, RoundedCornerShape(8.dp))
+            .background(palette.background, RoundedCornerShape(12.dp))
     ) {
         if (header != null) {
             header(block)
@@ -126,14 +119,24 @@ internal fun CodeBlockView(code: String, info: String?, primaryTint: Color = Col
         } else {
             Spacer(Modifier.height(12.dp))
         }
-        CodeBlockBody(
-            highlightedLines = highlightedLines,
-            maxLineNumberWidth = maxLineNumberWidth,
-            textColor = palette.text,
-            numberColor = palette.muted,
-            horizontalState = codeHScroll,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp)
-        )
+        if (unifiedDiffLines != null) {
+            UnifiedDiffBody(
+                diffLines = unifiedDiffLines,
+                palette = diffPalette,
+                baseTextColor = palette.text,
+                horizontalState = codeHScroll,
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            )
+        } else {
+            CodeBlockBody(
+                highlightedLines = highlightedLines,
+                maxLineNumberWidth = maxLineNumberWidth,
+                textColor = palette.text,
+                numberColor = palette.muted,
+                horizontalState = codeHScroll,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp)
+            )
+        }
     }
 }
 

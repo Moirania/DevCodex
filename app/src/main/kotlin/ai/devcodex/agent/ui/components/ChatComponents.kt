@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package ai.devcodex.agent.ui.components
 
 import androidx.compose.animation.animateContentSize
@@ -86,7 +88,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -140,12 +144,13 @@ fun UserBubble(msg: Message, nick: String = "我") {
 fun AssistantMessage(msg: Message, showAvatar: Boolean = true) {
     Row(Modifier.fillMaxWidth()) {
         if (showAvatar) {
-            // AI 头像：圆角方块 + 闪电符号
+            // AI 头像：M3E Cookie9 形状（Expressive 装饰形，仅用于头像裁切）
+            val avatarShape = androidx.compose.material3.MaterialShapes.Cookie9Sided.toShape()
             Box(
                 Modifier
                     .padding(end = 10.dp, top = 2.dp)
                     .size(30.dp)
-                    .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(10.dp)),
+                    .background(MaterialTheme.colorScheme.primaryContainer, avatarShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -560,11 +565,8 @@ fun InputBar(
                     }
                 }
             }
-            // Operit 输入区：圆角描边输入框 + 独立加号圆钮 + 发送/停止圆钮（横向排列）
-            val operitInputShape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
-            val operitBorderColor =
-                if (value.isNotBlank()) MaterialTheme.colorScheme.outline
-                else MaterialTheme.colorScheme.outline.copy(alpha = 0.72f)
+            // M3E 输入区：full 胶囊容器 + surfaceContainerHigh 表面色分层（替代描边）+ 圆钮组
+            val operitInputShape = androidx.compose.foundation.shape.CircleShape
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -581,10 +583,9 @@ fun InputBar(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .border(1.dp, operitBorderColor, operitInputShape)
                                 .clip(operitInputShape)
-                                .background(MaterialTheme.colorScheme.surface)
-                                .padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                .padding(start = 18.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
@@ -616,12 +617,27 @@ fun InputBar(
                     )
                 }
                 Spacer(Modifier.width(8.dp))
+                // M3E：发送钮按压时用 fastSpatial 弹簧缩放（形状反馈）
+                val sendInteractionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                val sendPressed by sendInteractionSource.collectIsPressedAsState()
+                val sendScale by androidx.compose.animation.core.animateFloatAsState(
+                    targetValue = if (sendPressed) 0.88f else 1f,
+                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                    label = "sendScale",
+                )
                 Box(
                     modifier = Modifier
-                        .size(42.dp)
+                        .size(44.dp)
+                        .graphicsLayer {
+                            scaleX = sendScale
+                            scaleY = sendScale
+                        }
                         .clip(androidx.compose.foundation.shape.CircleShape)
                         .background(if (running) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
-                        .clickable { if (running) onStop() else onSend() },
+                        .clickable(
+                            interactionSource = sendInteractionSource,
+                            indication = androidx.compose.material3.ripple(),
+                        ) { if (running) onStop() else onSend() },
                     contentAlignment = Alignment.Center,
                 ) {
                     if (running) Icon(Icons.Filled.Stop, "停止", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onError)

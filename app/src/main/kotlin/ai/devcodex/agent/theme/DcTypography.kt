@@ -98,3 +98,44 @@ fun dcTypography(appFont: String = "gsf", chatFont: String = "gsf"): Typography 
         labelSmall = withChat.labelSmall.copy(fontFamily = appFamily),
     )
 }
+
+/**
+ * M3E Emphasized 强调字阶：字号/行高/字距与常规一致，只提字重。
+ * 用于：选中项、未读、主操作、英雄标题。同一屏控制在 1~2 处。
+ */
+object DcEmphasized {
+    /** 英雄数字、空状态大标题（display-medium 45sp → Medium 500） */
+    val displayMedium = flexStyleEmphasized(45, FontWeight.Medium)
+
+    /** 页面主标题（headline-medium 28sp → Medium 500） */
+    val headlineMedium = flexStyleEmphasized(28, FontWeight.Medium)
+
+    /** 区块大标题（headline-small 24sp → Medium 500） */
+    val headlineSmall = flexStyleEmphasized(24, FontWeight.Medium)
+
+    /** 卡片/列表主行（title-large 22sp → Medium 500） */
+    val titleLarge = flexStyleEmphasized(22, FontWeight.Medium)
+
+    /** 强调行标题（title-medium 16sp → Bold 700） */
+    val titleMedium = flexStyleEmphasized(16, FontWeight.Bold)
+
+    /** 小型强调标签（title-small 14sp → Bold 700） */
+    val titleSmall = flexStyleEmphasized(14, FontWeight.Bold)
+
+    /** 正文强调（body-large 16sp → Medium 500） */
+    val bodyLarge = flexStyleEmphasized(16, FontWeight.Medium)
+
+    /** 正文强调（body-medium 14sp → Medium 500） */
+    val bodyMedium = flexStyleEmphasized(14, FontWeight.Medium)
+
+    /** 按钮标签强调（label-large 14sp → Bold 700） */
+    val labelLarge = flexStyleEmphasized(14, FontWeight.Bold)
+}
+
+private fun flexStyleEmphasized(size: Int, weight: FontWeight): TextStyle {
+    return TextStyle(
+        fontFamily = FlexFonts.GoogleSansFlex,
+        fontSize = size.sp,
+        fontWeight = weight,
+    )
+}
