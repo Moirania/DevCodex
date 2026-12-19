@@ -692,10 +692,11 @@ private fun EffortSlider(count: Int, selectedIndex: Int, onSelect: (Int) -> Unit
     val thumbSize = 22.dp
     var trackWidthPx by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     val progress = remember { androidx.compose.animation.core.Animatable(0f) }
+    val fastSpatial = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
     androidx.compose.runtime.LaunchedEffect(selectedIndex, count) {
         progress.animateTo(
             targetValue = if (count <= 1) 0f else selectedIndex / (count - 1f),
-            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+            animationSpec = fastSpatial,
         )
     }
     val stepWidth = if (count <= 1) 0f else 1f / (count - 1)
