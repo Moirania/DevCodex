@@ -118,7 +118,7 @@ object AnthropicProvider {
         val obj = runCatching { LlmJson.parseToJsonElement(data).jsonObject }.getOrNull() ?: return emptyList()
         return when (obj["type"]?.jsonPrimitive?.contentOrNull) {
             "content_block_delta" -> {
-                val delta = obj["delta"]?.jsonObject ?: return emptyList()
+                val delta = (obj["delta"] as? kotlinx.serialization.json.JsonObject) ?: return emptyList()
                 when (delta["type"]?.jsonPrimitive?.contentOrNull) {
                     "text_delta" -> listOf(StreamEvent.Delta(delta["text"]?.jsonPrimitive?.contentOrNull ?: ""))
                     "thinking_delta" -> listOf(StreamEvent.Reasoning(delta["thinking"]?.jsonPrimitive?.contentOrNull ?: ""))
@@ -128,20 +128,20 @@ object AnthropicProvider {
                 }
             }
             "content_block_start" -> {
-                val cb = obj["content_block"]?.jsonObject ?: return emptyList()
+                val cb = (obj["content_block"] as? kotlinx.serialization.json.JsonObject) ?: return emptyList()
                 if (cb["type"]?.jsonPrimitive?.contentOrNull == "tool_use") {
                     listOf(StreamEvent.ToolCallDelta(obj["index"]?.jsonPrimitive?.intOrNull ?: 0, cb["id"]?.jsonPrimitive?.contentOrNull, cb["name"]?.jsonPrimitive?.contentOrNull, ""))
                 } else emptyList()
             }
             "message_start" -> {
-                val u = obj["message"]?.jsonObject?.get("usage")?.jsonObject
+                val u = (obj["message"] as? kotlinx.serialization.json.JsonObject)?.get("usage")?.jsonObject
                 if (u != null) listOf(StreamEvent.Usage(
                     u["input_tokens"]?.jsonPrimitive?.longOrNull ?: 0, 0,
                     u["cache_read_input_tokens"]?.jsonPrimitive?.longOrNull ?: 0,
                 )) else emptyList()
             }
             "message_delta" -> {
-                val u = obj["usage"]?.jsonObject
+                val u = (obj["usage"] as? kotlinx.serialization.json.JsonObject)
                 if (u != null) listOf(StreamEvent.Usage(0, u["output_tokens"]?.jsonPrimitive?.longOrNull ?: 0, 0)) else emptyList()
             }
             "message_stop" -> listOf(StreamEvent.Done("stop"))
@@ -159,7 +159,7 @@ object AnthropicProvider {
             if (!resp.isSuccessful) throw java.io.IOException("HTTP ${resp.code}")
             val body = resp.body?.string() ?: ""
             val obj = LlmJson.parseToJsonElement(body).jsonObject
-            return obj["data"]?.jsonArray?.mapNotNull { m ->
+            return (obj["data"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { m ->
                 (m as? JsonObject)?.get("id")?.jsonPrimitive?.contentOrNull
             }?.sorted() ?: emptyList()
         }

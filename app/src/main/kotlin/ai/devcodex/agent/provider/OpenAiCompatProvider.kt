@@ -235,10 +235,10 @@ object OpenAiCompatProvider {
             as? kotlinx.serialization.json.JsonObject ?: return emptyList()
         delta["reasoning_content"]?.jsonPrimitive?.contentOrNull?.let { events.add(StreamEvent.Reasoning(it)) }
         delta["content"]?.jsonPrimitive?.contentOrNull?.let { if (it.isNotEmpty()) events.add(StreamEvent.Delta(it)) }
-        delta["tool_calls"]?.jsonArray?.forEach { tcEl ->
-            val tc = tcEl.jsonObject
+        (delta["tool_calls"] as? kotlinx.serialization.json.JsonArray)?.forEach { tcEl ->
+            val tc = tcEl as? kotlinx.serialization.json.JsonObject ?: return@forEach
             val idx = tc["index"]?.jsonPrimitive?.intOrNull ?: -1
-            val fn = tc["function"]?.jsonObject
+            val fn = tc["function"] as? kotlinx.serialization.json.JsonObject
             events.add(StreamEvent.ToolCallDelta(
                 index = idx,
                 id = tc["id"]?.jsonPrimitive?.contentOrNull,
@@ -262,7 +262,7 @@ object OpenAiCompatProvider {
             if (!resp.isSuccessful) throw java.io.IOException("HTTP ${resp.code}")
             val body = resp.body?.string() ?: ""
             val obj = LlmJson.parseToJsonElement(body).jsonObject
-            val data = obj["data"]?.jsonArray ?: return emptyList()
+            val data = obj["data"] as? kotlinx.serialization.json.JsonArray ?: return emptyList()
             return data.mapNotNull { m ->
                 (m as? JsonObject)?.get("id")?.jsonPrimitive?.contentOrNull
             }.sorted()
@@ -313,9 +313,12 @@ object OpenAiCompatProvider {
             TestClient.newCall(req).await().use { resp ->
                 val body = resp.body?.string() ?: ""
                 if (resp.isSuccessful) {
-                    val obj = LlmJson.parseToJsonElement(body).jsonObject
-                    val msg = obj["choices"]?.jsonArray?.firstOrNull()?.jsonObject?.get("message")?.jsonObject
-                    if (msg?.get("tool_calls")?.jsonArray?.isNotEmpty() == true) result = result.copy(toolsOk = true)
+                    val obj = LlmJson.parseToJsonElement(body) as? kotlinx.serialization.json.JsonObject
+                        ?: return result
+                    val msg = (obj["choices"] as? kotlinx.serialization.json.JsonArray)
+                        ?.firstOrNull() as? kotlinx.serialization.json.JsonObject
+                    val messageObj = msg?.get("message") as? kotlinx.serialization.json.JsonObject
+                    if ((messageObj?.get("tool_calls") as? kotlinx.serialization.json.JsonArray)?.isNotEmpty() == true) result = result.copy(toolsOk = true)
                 }
             }
         } catch (e: Exception) {

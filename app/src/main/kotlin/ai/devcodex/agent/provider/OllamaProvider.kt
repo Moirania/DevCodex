@@ -33,7 +33,7 @@ object OllamaProvider {
     fun parseLine(line: String): List<StreamEvent> {
         val obj = runCatching { LlmJson.parseToJsonElement(line).jsonObject }.getOrNull() ?: return emptyList()
         val events = mutableListOf<StreamEvent>()
-        obj["message"]?.jsonObject?.get("content")?.jsonPrimitive?.contentOrNull?.let {
+        (obj["message"] as? kotlinx.serialization.json.JsonObject)?.get("content")?.jsonPrimitive?.contentOrNull?.let {
             if (it.isNotEmpty()) events.add(StreamEvent.Delta(it))
         }
         if (obj["done"]?.jsonPrimitive?.booleanOrNull == true) events.add(StreamEvent.Done("stop"))
@@ -45,7 +45,7 @@ object OllamaProvider {
         TestClient.newCall(req).await().use { resp ->
             if (!resp.isSuccessful) throw java.io.IOException("HTTP ${resp.code}")
             val obj = LlmJson.parseToJsonElement(resp.body?.string() ?: "").jsonObject
-            return obj["models"]?.jsonArray?.mapNotNull { m ->
+            return (obj["models"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { m ->
                 (m as? JsonObject)?.get("name")?.jsonPrimitive?.contentOrNull
             }?.sorted() ?: emptyList()
         }

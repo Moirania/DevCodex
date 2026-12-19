@@ -88,7 +88,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.shape.toShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -145,8 +144,8 @@ fun UserBubble(msg: Message, nick: String = "我") {
 fun AssistantMessage(msg: Message, showAvatar: Boolean = true) {
     Row(Modifier.fillMaxWidth()) {
         if (showAvatar) {
-            // AI 头像：M3E Cookie9 形状（Expressive 装饰形，仅用于头像裁切）
-            val avatarShape = androidx.compose.material3.MaterialShapes.Cookie9Sided.toShape()
+            // AI 头像：M3E medium 圆角方块（12dp，与形状刻度一致）
+            val avatarShape = RoundedCornerShape(12.dp)
             Box(
                 Modifier
                     .padding(end = 10.dp, top = 2.dp)
