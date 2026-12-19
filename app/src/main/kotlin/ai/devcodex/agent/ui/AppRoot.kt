@@ -13,8 +13,8 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
@@ -217,9 +217,9 @@ fun AppRoot(vm: AppViewModel) {
                     contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
                     bottomBar = {
                         if (showNav && !isExpanded) {
-                            NavigationBar {
+                            ShortNavigationBar {
                                 tabs.forEachIndexed { i, t ->
-                                    NavigationBarItem(
+                                    ShortNavigationBarItem(
                                         selected = tabIdx == i,
                                         onClick = { navigate(i) },
                                         icon = { Icon(t.icon, contentDescription = t.label) },

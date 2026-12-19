@@ -445,7 +445,8 @@ private fun ProviderEditDialog(
                     TextButton(
                         onClick = {
                             fetching = true; fetchError = null
-                            scope.launch {
+                            // 应用级 scope：拉取期间退出页面不再丢失任务/误报（ForgottenCoroutineScope 修复）
+                            fetchScope.launch {
                                 try {
                                     val cleaned = normalizeBaseUrl(baseUrl)
                                     baseUrl = cleaned
@@ -457,7 +458,7 @@ private fun ProviderEditDialog(
                                         enabledModels = list  // 全选，用户自行取消
                                     }
                                 } catch (e: Exception) {
-                                    fetchError = "识别失败: ${e.describe().take(200)}（URL: ${normalizeBaseUrl(baseUrl)}/models）——可手动在下方添加"
+                                    fetchError = humanizeFetchError(e, normalizeBaseUrl(baseUrl))
                                 }
                                 fetching = false
                             }
@@ -765,4 +766,27 @@ private fun ModelCapsDialog(
         },
         dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("取消") } },
     )
+}
+
+
+/** 应用级拉取 scope（单例，避免每次点击新建泄漏） */
+private val fetchScope = kotlinx.coroutines.CoroutineScope(
+    kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main,
+)
+
+/** 拉取模型失败的人性化提示（区分网络超时 / 鉴权 / 路径问题） */
+private fun humanizeFetchError(e: Throwable, baseUrl: String): String {
+    val msg = e.message ?: e.toString()
+    return when {
+        e is kotlinx.coroutines.CancellationException -> "已取消"
+        msg.contains("SocketTimeout") || msg.contains("timeout", true) || msg.contains("failed to connect", true) ->
+            "连接超时：无法访问 $baseUrl/models。请检查端点地址、网络或代理。"
+        msg.contains("HTTP 401") || msg.contains("HTTP 403") ->
+            "鉴权失败（401/403）：请检查 API Key。"
+        msg.contains("HTTP 404") ->
+            "接口不存在（404）：Base URL 可能不对，OpenAI 兼容端点一般填到 /v1。"
+        msg.contains("Unable to resolve host", true) ->
+            "域名解析失败：检查网络或端点地址拼写。"
+        else -> "识别失败: ${msg.take(160)}（URL: $baseUrl/models）——可手动在下方添加"
+    }
 }

@@ -21,8 +21,8 @@ android {
         applicationId = "ai.devcodex.agent"
         minSdk = 26
         targetSdk = 28
-        versionCode = 109
-        versionName = "0.4.20"
+        versionCode = 110
+        versionName = "0.4.21"
     }
 
     splits {

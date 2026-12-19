@@ -88,6 +88,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -554,14 +560,36 @@ fun InputBar(
                         color = if (effort.isNotBlank()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                DropdownMenu(expanded = thinkingMenu, onDismissRequest = { thinkingMenu = false }) {
-                    // 关闭档 + 7 档（Operit ThinkingQuality 同款语义）
-                    listOf("" to "关闭", "low" to "低速思考", "medium" to "中速思考", "high" to "高速思考", "xhigh" to "超高速思考", "max" to "极速思考", "ultra" to "Smarter: Ultra").forEach { (lv, label) ->
-                        DropdownMenuItem(
-                            text = { Text(label, style = MaterialTheme.typography.bodyMedium) },
-                            leadingIcon = if (effort == lv) { { Icon(Icons.Filled.Check, null, Modifier.size(16.dp)) } } else null,
-                            onClick = { onEffort(lv); thinkingMenu = false },
-                        )
+                if (thinkingMenu) {
+                    // M3E 滑块选择器（ChatGPT 式）：弹出卡片 + 7 档吸附滑轨
+                    val effortOrder = listOf("", "low", "medium", "high", "xhigh", "max", "ultra")
+                    val selIdx = effortOrder.indexOfFirst { it == effort }.coerceAtLeast(0)
+                    androidx.compose.ui.window.Popup(
+                        alignment = androidx.compose.ui.Alignment.BottomEnd,
+                        offset = androidx.compose.ui.unit.IntOffset(0, -8),
+                        onDismissRequest = { thinkingMenu = false },
+                        properties = androidx.compose.ui.window.PopupProperties(focusable = true),
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            tonalElevation = 3.dp,
+                            shadowElevation = 6.dp,
+                        ) {
+                            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                                Text(
+                                    effortLabels[effort] ?: "关闭",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                EffortSlider(
+                                    count = effortOrder.size,
+                                    selectedIndex = selIdx,
+                                    onSelect = { idx -> onEffort(effortOrder[idx]) },
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -648,3 +676,81 @@ fun InputBar(
     }
 }
 
+
+
+/**
+ * M3E 档位滑块（ChatGPT thinking effort 式）：
+ * 7 档吸附滑轨 + 刻度点 + 弹簧拇指（fastSpatial），拖动实时吸附最近档。
+ */
+@Composable
+private fun EffortSlider(count: Int, selectedIndex: Int, onSelect: (Int) -> Unit) {
+    val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+    val activeColor = MaterialTheme.colorScheme.primary
+    val dotColor = MaterialTheme.colorScheme.outlineVariant
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val trackHeight = 44.dp
+    val thumbSize = 22.dp
+    var trackWidthPx by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val progress = androidx.compose.animation.core.remember { androidx.compose.animation.core.Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(selectedIndex, count) {
+        progress.animateTo(
+            targetValue = if (count <= 1) 0f else selectedIndex / (count - 1f),
+            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        )
+    }
+    val stepWidth = if (count <= 1) 0f else 1f / (count - 1)
+
+    fun selectAt(xPx: Float) {
+        if (trackWidthPx <= 0f) return
+        val ratio = (xPx / trackWidthPx).coerceIn(0f, 1f)
+        val idx = Math.round(ratio / stepWidth).toInt().coerceIn(0, count - 1)
+        if (idx != selectedIndex) onSelect(idx)
+    }
+
+    Box(
+        Modifier
+            .width(220.dp)
+            .height(trackHeight)
+            .onSizeChanged { trackWidthPx = it.width.toFloat() - with(density) { thumbSize.toPx() } }
+            .pointerInput(count) {
+                androidx.compose.foundation.gestures.detectDragGestures(
+                    onDragStart = { off -> selectAt(off.x - with(density) { thumbSize.toPx() } / 2f) },
+                ) { change, _ ->
+                    change.consume()
+                    val thumbCenter = change.position.x - with(density) { thumbSize.toPx() } / 2f
+                    selectAt(thumbCenter)
+                }
+            }
+            .pointerInput(count) {
+                androidx.compose.foundation.gestures.detectTapGestures { off ->
+                    selectAt(off.x - with(density) { thumbSize.toPx() } / 2f)
+                }
+            },
+    ) {
+        // 轨道 + 刻度点（Canvas 自绘）
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            val y = size.height / 2f
+            val inset = thumbSize.toPx() / 2f
+            val left = inset
+            val right = size.width - inset
+            val stroke = 4.dp.toPx()
+            drawLine(trackColor, androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(right, y), stroke, androidx.compose.ui.graphics.StrokeCap.Round)
+            // 已选段高亮
+            val activeEnd = left + (right - left) * progress.value
+            drawLine(activeColor, androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(activeEnd, y), stroke, androidx.compose.ui.graphics.StrokeCap.Round)
+            // 刻度点
+            for (i in 0 until count) {
+                val cx = left + (right - left) * (if (count <= 1) 0f else i / (count - 1f))
+                drawCircle(dotColor, radius = 2.5.dp.toPx(), center = androidx.compose.ui.geometry.Offset(cx, y))
+            }
+        }
+        // 拇指（弹簧动画）
+        Box(
+            Modifier
+                .offset { androidx.compose.ui.unit.IntOffset(x = (progress.value * trackWidthPx).toInt(), y = 0) }
+                .size(thumbSize)
+                .background(MaterialTheme.colorScheme.surface, CircleShape)
+                .border(2.dp, activeColor, CircleShape),
+        )
+    }
+}
